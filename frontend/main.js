@@ -1,19 +1,34 @@
+// Quando o arquivo é aberto direto do disco, a API fica em localhost:3000;
+// quando a página é servida pelo backend, usa o mesmo endereço.
+const API = location.protocol === 'file:' ? 'http://localhost:3000' : '';
+
 const tbody = document.querySelector('#data');
+
+const ROTULOS_STATUS = {
+    disponivel: 'Disponível',
+    emprestado: 'Emprestado',
+    manutencao: 'Manutenção'
+};
+
+function rotuloStatus(status = '') {
+    const chave = status.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return ROTULOS_STATUS[chave] || status;
+}
 
 // LISTAR PRODUTOS
 async function getProducts() {
 
-    let url = 'http://localhost:3000/produtos?';
+    const params = new URLSearchParams();
 
     const tipo = document.querySelector('#tipo').value;
     const status = document.querySelector('#status').value;
     const nome = document.querySelector('#nome').value;
 
-    if (tipo !== '') url += 'tipo=' + tipo + '&';
-    if (status !== '') url += 'status=' + status + '&';
-    if (nome !== '') url += 'busca=' + nome + '&';
+    if (tipo !== '') params.set('tipo', tipo);
+    if (status !== '') params.set('status', status);
+    if (nome !== '') params.set('busca', nome);
 
-    const response = await fetch(url);
+    const response = await fetch(`${API}/produtos?${params}`);
     const products = await response.json();
 
     tbody.innerHTML = '';
@@ -22,22 +37,25 @@ async function getProducts() {
 
         const tr = document.createElement('tr');
 
-        tr.innerHTML = `
-            <td>${p.id}</td>
-            <td>${p.nome}</td>
-            <td>${p.tipo}</td>
-            <td>${p.status}</td>
-            <td>${p.descricao}</td>
-            <td>
-                <button onclick="editarProduto(${p.id})">
-                    Editar
-                </button>
+        // textContent evita que o texto cadastrado seja interpretado como HTML
+        for (const valor of [p.id, p.nome, p.tipo, rotuloStatus(p.status), p.descricao]) {
+            const td = document.createElement('td');
+            td.textContent = valor ?? '';
+            tr.appendChild(td);
+        }
 
-                <button onclick="excluirProduto(${p.id})">
-                    Excluir
-                </button>
-            </td>
-        `;
+        const acoes = document.createElement('td');
+
+        const botaoEditar = document.createElement('button');
+        botaoEditar.textContent = 'Editar';
+        botaoEditar.addEventListener('click', () => editarProduto(p.id));
+
+        const botaoExcluir = document.createElement('button');
+        botaoExcluir.textContent = 'Excluir';
+        botaoExcluir.addEventListener('click', () => excluirProduto(p.id));
+
+        acoes.append(botaoEditar, botaoExcluir);
+        tr.appendChild(acoes);
 
         tbody.appendChild(tr);
     }
@@ -56,7 +74,7 @@ async function salvarProduto() {
     };
 
     const response = await fetch(
-        'http://localhost:3000/produtos',
+        `${API}/produtos`,
         {
             method: 'POST',
             headers: {
@@ -92,7 +110,7 @@ async function excluirProduto(id) {
     if (!confirmar) return;
 
     const response = await fetch(
-        `http://localhost:3000/produtos/${id}`,
+        `${API}/produtos/${id}`,
         {
             method: 'DELETE'
         }
@@ -114,7 +132,7 @@ async function excluirProduto(id) {
 async function editarProduto(id) {
 
     const response = await fetch(
-        `http://localhost:3000/produtos/${id}`
+        `${API}/produtos/${id}`
     );
 
     const produto = await response.json();
@@ -157,7 +175,7 @@ async function atualizarProduto() {
     };
 
     const response = await fetch(
-        `http://localhost:3000/produtos/${id}`,
+        `${API}/produtos/${id}`,
         {
             method: 'PUT',
             headers: {

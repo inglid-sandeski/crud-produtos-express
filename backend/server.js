@@ -1,10 +1,20 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 
 //Liberar para CORS para todo mundo
 import cors from 'cors'; // CORS: Politica de restrição
 const app = express();
 app.use(cors()); // liberar para CORS para todo mundo
 app.use(express.json()); // Habilitar o parsing de JSON no corpo das requisições
+
+// Servir o frontend no mesmo endereço da API (http://localhost:3000)
+app.use(express.static(fileURLToPath(new URL('../frontend', import.meta.url))));
+
+// Compara textos sem diferenciar maiúsculas, minúsculas e acentos ("Manutenção" === "manutencao")
+const normalizar = (texto = '') =>
+    String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+const STATUS_VALIDOS = ['disponivel', 'emprestado', 'manutencao'];
 
 //Aqui está meu CRUD de Produtos
 
@@ -103,21 +113,21 @@ app.get('/produtos', (req, res) => {
 
     if(status){
         resultado = resultado.filter(
-            p => p.status.toLowerCase() === status.toLowerCase()
+            p => normalizar(p.status) === normalizar(status)
         );
     }
 
     if(tipo){
         resultado = resultado.filter(
-            p => p.tipo.toLowerCase() === tipo.toLowerCase()
+            p => normalizar(p.tipo) === normalizar(tipo)
         );
     }
 
     if(busca){
         resultado = resultado.filter(
             p =>
-            p.nome.toLowerCase().includes(busca.toLowerCase()) ||
-            p.descricao.toLowerCase().includes(busca.toLowerCase())
+            normalizar(p.nome).includes(normalizar(busca)) ||
+            normalizar(p.descricao).includes(normalizar(busca))
         );
     }
 
@@ -127,7 +137,7 @@ app.get('/produtos', (req, res) => {
 // CADASTRAR PRODUTO
 app.post('/produtos', (req, res) => {
 
-    const { nome, tipo, status, descricao } = req.body;
+    const { nome, tipo, status = 'disponivel', descricao = '' } = req.body || {};
 
     if (!nome || !tipo) {
         return res.status(400).json({
@@ -135,13 +145,7 @@ app.post('/produtos', (req, res) => {
         });
     }
 
-    const statusValidos = [
-        'disponivel',
-        'emprestado',
-        'manutencao'
-    ];
-
-    if (!statusValidos.includes(status.toLowerCase())) {
+    if (!STATUS_VALIDOS.includes(normalizar(status))) {
         return res.status(400).json({
             erro: 'Status inválido.'
         });
@@ -164,7 +168,7 @@ app.post('/produtos', (req, res) => {
 app.get('/produtos/:id', (req, res) => {
     const id = parseInt(req.params.id, 10);
     const prod = produtos.find(p => Number(p.id) === id);
-    if (!prod) return res.status(404).json({ error: 'Produto não encontrado.' });
+    if (!prod) return res.status(404).json({ erro: 'Produto não encontrado.' });
     res.json(prod);
 });
 
@@ -172,9 +176,13 @@ app.get('/produtos/:id', (req, res) => {
 app.put('/produtos/:id', (req, res) => {
     const id = parseInt(req.params.id, 10);
     const idx = produtos.findIndex(p => Number(p.id) === id);
-    if (idx === -1) return res.status(404).json({ error: 'Produto não encontrado.' });
+    if (idx === -1) return res.status(404).json({ erro: 'Produto não encontrado.' });
 
     const { nome, tipo, status, descricao } = req.body || {};
+    if (status !== undefined && !STATUS_VALIDOS.includes(normalizar(status))) {
+        return res.status(400).json({ erro: 'Status inválido.' });
+    }
+
     if (nome !== undefined) produtos[idx].nome = nome;
     if (tipo !== undefined) produtos[idx].tipo = tipo;
     if (status !== undefined) produtos[idx].status = status;
@@ -187,7 +195,7 @@ app.put('/produtos/:id', (req, res) => {
 app.delete('/produtos/:id', (req, res) => {
     const id = parseInt(req.params.id, 10);
     const idx = produtos.findIndex(p => Number(p.id) === id);
-    if (idx === -1) return res.status(404).json({ error: 'Produto não encontrado.' });
+    if (idx === -1) return res.status(404).json({ erro: 'Produto não encontrado.' });
 
     produtos.splice(idx, 1);
     res.status(204).end();
@@ -206,8 +214,8 @@ app.delete('/produtos/:id', (req, res) => {
 
 
 
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 app.listen(port, () => {
-    console.log(`Server is running on port ${port}`);
+    console.log(`Servidor rodando em http://localhost:${port}`);
 });

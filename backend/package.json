@@ -1,7 +1,8 @@
 {
-  "name": "express-js",
+  "name": "crud-produtos-express",
   "type": "module",
   "scripts": {
+    "start": "bun server.js",
     "dev": "bun --hot server.js"
   },
   "private": true,

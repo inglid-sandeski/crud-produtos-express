@@ -1,155 +1,85 @@
-# 🛒 CRUD de Produtos - DESENVOLVIMENTO WEB
+# 🖥️ CRUD de Produtos com Express
 
-## 📖 Descrição
+Aplicação web para controlar equipamentos de tecnologia (notebooks, consoles, projetores, periféricos) e a situação de cada um: **disponível**, **emprestado** ou **em manutenção**. Tem uma API REST em Node.js com Express e uma interface em HTML, CSS e JavaScript que consome essa API.
 
-Este projeto consiste em uma aplicação web para gerenciamento de produtos, desenvolvida como atividade acadêmica da disciplina de Desenvolvimento Web da Universidade do Estado de Mato Grosso (UNEMAT).
+Projeto da disciplina de Desenvolvimento Web do curso de Sistemas de Informação (UNEMAT).
 
-A aplicação implementa as operações básicas de um CRUD (Create, Read, Update e Delete), permitindo o cadastro, consulta, atualização e remoção de produtos por meio de uma interface web integrada a uma API desenvolvida com Node.js e Express.
+![Lista de produtos com filtros](docs/lista-produtos.jpg)
 
----
+## ✨ Funcionalidades
 
-## 🎯 Objetivos
+* **CRUD completo:** cadastrar, listar, buscar por ID, editar e excluir produtos.
+* **Filtros combináveis** por status, tipo e texto (busca no nome e na descrição), enviados como *query string* para a API.
+* **Busca sem diferenciar acentos e maiúsculas:** filtrar por `manutencao` encontra "Manutenção".
+* **Validação no servidor:** nome e tipo obrigatórios e status restrito aos valores permitidos, com respostas `400` e `404` em JSON.
+* **Interface protegida contra XSS:** os dados são exibidos com `textContent`.
+* O backend também serve o frontend, então tudo roda em um único endereço.
 
-* Aplicar conceitos de desenvolvimento web.
-* Implementar uma API REST utilizando Express.
-* Praticar operações CRUD.
-* Trabalhar com requisições HTTP.
-* Desenvolver uma interface amigável para gerenciamento de produtos.
+## 🛠️ Tecnologias
 
----
+| Camada | Tecnologias |
+| --- | --- |
+| Back-end | Node.js / Bun, Express 5, CORS |
+| Front-end | HTML5, CSS3, JavaScript (`fetch`, `async/await`, DOM) |
+| Dados | Lista em memória (reinicia a cada execução) |
 
-## 🚀 Funcionalidades
-
-✅ Cadastrar produtos
-
-✅ Listar produtos cadastrados
-
-✅ Atualizar informações de produtos
-
-✅ Excluir produtos
-
-✅ Comunicação entre Front-end e Back-end
-
-✅ API REST utilizando Express.js
-
----
-
-## 🛠 Tecnologias Utilizadas
-
-### Back-end
-
-* Node.js
-* Express.js
-* CORS
-
-### Front-end
-
-* HTML5
-* CSS3
-* JavaScript
-
-### Controle de Versão
-
-* Git
-* GitHub
-
----
-
-## 📂 Estrutura do Projeto
+## 📂 Estrutura
 
 ```text
-DW.CRUDExpress/
-│
-├── public/
-│   ├── css/
-│   ├── js/
-│   └── index.html
-│
-├── server.js
-├── package.json
-├── package-lock.json
-└── README.md
+├── backend/
+│   ├── server.js      # API REST e servidor do frontend
+│   └── package.json
+├── frontend/
+│   ├── index.html     # filtros, tabela e formulário
+│   ├── main.css
+│   └── main.js        # chamadas à API e atualização da tela
+└── docs/              # imagens usadas neste README
 ```
 
----
+## ▶️ Como rodar
 
-## ⚙️ Instalação
-
-### 1. Clonar o repositório
+Requisito: [Bun](https://bun.sh) ou [Node.js](https://nodejs.org) 18 ou mais novo.
 
 ```bash
-git clone https://github.com/inglid-sandeski/DW.CRUDExpress.git
+git clone https://github.com/inglid-sandeski/crud-produtos-express.git
+cd crud-produtos-express/backend
+
+bun install   # ou: npm install
+bun start     # ou: node server.js
 ```
 
-### 2. Entrar na pasta do projeto
+Abra **http://localhost:3000** no navegador. Para recarregar o servidor a cada alteração no código, use `bun run dev`.
 
-```bash
-cd DW.CRUDExpress
+## 🔗 Rotas da API
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/produtos` | Lista os produtos. Filtros opcionais: `?status=`, `?tipo=`, `?busca=` |
+| `GET` | `/produtos/:id` | Busca um produto pelo ID |
+| `POST` | `/produtos` | Cadastra um produto |
+| `PUT` | `/produtos/:id` | Atualiza os campos enviados |
+| `DELETE` | `/produtos/:id` | Exclui um produto |
+
+Exemplo de corpo para `POST` e `PUT`:
+
+```json
+{
+  "nome": "Notebook Dell Inspiron",
+  "tipo": "Notebook",
+  "status": "disponivel",
+  "descricao": "Notebook para o laboratório"
+}
 ```
 
-### 3. Instalar as dependências
+Status aceitos: `disponivel`, `emprestado` e `manutencao`. Erros são devolvidos no formato `{ "erro": "mensagem" }`.
 
-```bash
-npm install
-```
+## 🔭 Próximos passos
 
-### 4. Executar o projeto
-
-```bash
-node server.js
-```
-
-ou
-
-```bash
-npm start
-```
-
----
-
-## 🌐 Acesso
-
-Após iniciar o servidor, acesse:
-
-```text
-http://localhost:3000
-```
-
----
-
-## 📌 Operações CRUD
-
-| Operação | Descrição                         |
-| -------- | --------------------------------- |
-| Create   | Cadastro de novos produtos        |
-| Read     | Consulta e listagem dos produtos  |
-| Update   | Alteração dos dados de um produto |
-| Delete   | Exclusão de produtos              |
-
----
-
-## 📚 Conceitos Aplicados
-
-* API REST
-* Node.js
-* Express.js
-* Rotas HTTP
-* Manipulação de JSON
-* CRUD
-* Desenvolvimento Web
-* Integração Front-end e Back-end
-
----
+* Guardar os dados em um banco (como no projeto [CRUD de Livros](https://github.com/inglid-sandeski/crud-livros-node-mysql), que usa MySQL).
+* Registrar quem pegou cada equipamento emprestado e a data de devolução.
+* Adicionar testes automatizados para as rotas.
 
 ## 👩‍💻 Autora
 
-**Inglid Pablina de Almeida Sandeski**
-
-Acadêmica de Sistemas de Informação – UNEMAT
-
----
-
-## 📄 Licença
-
-Projeto desenvolvido exclusivamente para fins acadêmicos e educacionais.
-
+**Inglid Pablina de Almeida Sandeski**, estudante de Sistemas de Informação na UNEMAT.
+[Portfólio](https://inglid-sandeski.github.io) · [LinkedIn](https://www.linkedin.com/in/inglid-sandeski-1077861ba/) · [GitHub](https://github.com/inglid-sandeski)
